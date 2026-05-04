@@ -86,70 +86,267 @@ BIENVENIDA_HTML = """
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sistema de Gestión de Tareas</title>
+    <title>Gestión de Tareas</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #e0e0e0;
+            color: #111;
         }
-        .card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 48px 56px;
-            max-width: 560px;
+        .wrap {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 40px 48px;
+            max-width: 540px;
             width: 90%;
-            text-align: center;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
         }
-        .icon { font-size: 3.5rem; margin-bottom: 20px; }
-        h1 { font-size: 2rem; margin-bottom: 12px; color: #ffffff; }
-        p { font-size: 1rem; line-height: 1.6; color: #b0b8c8; margin-bottom: 24px; }
-        .endpoints {
+        h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 6px; }
+        .sub { font-size: 0.9rem; color: #666; margin-bottom: 32px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+        thead th {
             text-align: left;
-            background: rgba(0, 0, 0, 0.25);
-            border-radius: 10px;
-            padding: 20px 24px;
-            margin-top: 8px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #999;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e0e0;
         }
-        .endpoints h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em;
-                        color: #7ec8e3; margin-bottom: 14px; }
-        .endpoint { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .method { font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 5px;
-                  min-width: 52px; text-align: center; }
-        .post { background: #f97316; color: #fff; }
-        .get  { background: #22c55e; color: #fff; }
-        .path { font-family: monospace; font-size: 0.9rem; color: #e2e8f0; }
+        tbody td { padding: 10px 0; border-bottom: 1px solid #f0f0f0; color: #333; vertical-align: top; }
+        .badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            letter-spacing: 0.04em;
+        }
+        .post { background: #fff3e8; color: #c2560a; }
+        .get  { background: #e8f5e9; color: #2e7d32; }
+        code  { font-family: 'SFMono-Regular', Consolas, monospace; font-size: 0.85rem; }
+        .btn {
+            display: inline-block;
+            margin-top: 2px;
+            padding: 3px 10px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+            border: 1px solid #d0d0d0;
+            background: #fafafa;
+            color: #333;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #f0f0f0; }
+        /* modal overlay */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+        }
+        .overlay.open { display: flex; }
+        .modal {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 28px 32px;
+            width: 320px;
+            max-width: 90vw;
+            position: relative;
+        }
+        .modal h2 { font-size: 1rem; font-weight: 600; margin-bottom: 18px; }
+        .modal label { font-size: 0.78rem; color: #666; display: block; margin-bottom: 3px; margin-top: 12px; }
+        .modal label:first-of-type { margin-top: 0; }
+        .modal input {
+            width: 100%;
+            padding: 6px 9px;
+            font-size: 0.85rem;
+            border: 1px solid #d8d8d8;
+            border-radius: 4px;
+            outline: none;
+        }
+        .modal input:focus { border-color: #aaa; }
+        .modal .send {
+            margin-top: 14px;
+            width: 100%;
+            padding: 7px;
+            font-size: 0.85rem;
+            border: none;
+            border-radius: 4px;
+            background: #111;
+            color: #fff;
+            cursor: pointer;
+        }
+        .modal .send:hover { background: #333; }
+        .modal .resp {
+            margin-top: 10px;
+            padding: 8px 10px;
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.78rem;
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            display: none;
+        }
+        .close {
+            position: absolute;
+            top: 10px; right: 14px;
+            font-size: 1.1rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+        }
+        .close:hover { color: #333; }
+        /* modal resultado */
+        .result-icon { font-size: 2rem; margin-bottom: 12px; }
+        .result-msg {
+            font-size: 0.9rem;
+            color: #333;
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+        .result-code {
+            font-family: 'SFMono-Regular', Consolas, monospace;
+            font-size: 0.78rem;
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 8px 10px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin-bottom: 16px;
+        }
+        .ok-btn {
+            width: 100%;
+            padding: 8px;
+            font-size: 0.85rem;
+            border: none;
+            border-radius: 4px;
+            background: #111;
+            color: #fff;
+            cursor: pointer;
+        }
+        .ok-btn:hover { background: #333; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="icon">✅</div>
-        <h1>Sistema de Gestión de Tareas</h1>
-        <p>API REST operativa. Registrate e iniciá sesión para comenzar a gestionar tus tareas.</p>
-        <div class="endpoints">
-            <h2>Endpoints disponibles</h2>
-            <div class="endpoint">
-                <span class="method post">POST</span>
-                <span class="path">/registro</span>
-            </div>
-            <div class="endpoint">
-                <span class="method post">POST</span>
-                <span class="path">/login</span>
-            </div>
-            <div class="endpoint">
-                <span class="method get">GET</span>
-                <span class="path">/tareas</span>
-            </div>
+    <div class="wrap">
+        <h1>Gestión de Tareas</h1>
+        <p class="sub">API REST operativa — Flask + SQLite</p>
+        <table>
+            <thead>
+                <tr>
+                    <th></th>
+                    <th>Método</th>
+                    <th>Ruta</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- /registro -->
+                <tr>
+                    <td><button class="btn" onclick="openModal('modal-registro')">Probar</button></td>
+                    <td><span class="badge post">POST</span></td>
+                    <td><code>/registro</code></td>
+                    <td>Registrar usuario</td>
+                </tr>
+                <!-- /login -->
+                <tr>
+                    <td><button class="btn" onclick="openModal('modal-login')">Probar</button></td>
+                    <td><span class="badge post">POST</span></td>
+                    <td><code>/login</code></td>
+                    <td>Iniciar sesión</td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modal /registro -->
+    <div class="overlay" id="modal-registro" onclick="bgClose(event, 'modal-registro')">
+        <div class="modal">
+            <button class="close" onclick="closeModal('modal-registro')">&#x2715;</button>
+            <h2>POST /registro</h2>
+            <label>Usuario</label>
+            <input type="text" id="reg-usuario" placeholder="nombre" />
+            <label>Contraseña</label>
+            <input type="password" id="reg-pass" placeholder="••••••" />
+            <button class="send" onclick="enviarRegistro()">Enviar</button>
         </div>
     </div>
+
+    <!-- Modal resultado -->
+    <div class="overlay" id="modal-resultado">
+        <div class="modal" style="text-align:center">
+            <div class="result-icon" id="res-icon"></div>
+            <p class="result-msg" id="res-msg"></p>
+            <pre class="result-code" id="res-code"></pre>
+            <button class="ok-btn" onclick="closeModal('modal-resultado')">OK</button>
+        </div>
+    </div>
+
+    <!-- Modal /login -->
+    <div class="overlay" id="modal-login" onclick="bgClose(event, 'modal-login')">
+        <div class="modal">
+            <button class="close" onclick="closeModal('modal-login')">&#x2715;</button>
+            <h2>POST /login</h2>
+            <label>Usuario</label>
+            <input type="text" id="log-usuario" placeholder="nombre" />
+            <label>Contraseña</label>
+            <input type="password" id="log-pass" placeholder="••••••" />
+            <button class="send" onclick="enviarLogin()">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        function id(x) { return document.getElementById(x); }
+        function openModal(mid) { id(mid).classList.add('open'); }
+        function closeModal(mid) { id(mid).classList.remove('open'); }
+        function bgClose(e, mid) { if (e.target === id(mid)) closeModal(mid); }
+        function enviarRegistro() {
+            post('/registro', {usuario: id('reg-usuario').value, 'contraseña': id('reg-pass').value}, 'modal-registro');
+        }
+        function enviarLogin() {
+            post('/login', {usuario: id('log-usuario').value, 'contraseña': id('log-pass').value}, 'modal-login');
+        }
+        function post(url, body, fromModal) {
+            closeModal(fromModal);
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+            .then(function(r) {
+                return r.json().then(function(d) { return { status: r.status, data: d }; });
+            })
+            .then(function(r) {
+                var ok = r.status >= 200 && r.status < 300;
+                id('res-icon').textContent = ok ? '\u2705' : '\u274C';
+                id('res-msg').textContent = r.data.mensaje || r.data.error || '';
+                id('res-code').textContent = r.status + ' ' + JSON.stringify(r.data, null, 2);
+                openModal('modal-resultado');
+            })
+            .catch(function(e) {
+                id('res-icon').textContent = '\u274C';
+                id('res-msg').textContent = 'Error de red';
+                id('res-code').textContent = e.message;
+                openModal('modal-resultado');
+            });
+        }
+    </script>
 </body>
 </html>
 """
